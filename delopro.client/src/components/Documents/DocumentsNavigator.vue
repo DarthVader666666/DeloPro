@@ -39,18 +39,14 @@ const isRootFolder = computed(() => !props.node?.parentKey)
 const selectedFolder = computed(() => {
 	if (selectedFolderOverride.value) {
 		return selectedFolderOverride.value
-	}
-
-	if (!props.node || isRootFolder.value) {
+	} else if (!props.node || isRootFolder.value) {
 		return documentNodes.value[0]
 	}
 
 	return getFolderByKey(documentNodes.value, props.node.parentKey) ?? null
 })
 
-const documents = computed(() =>
-	documentNodes.value && selectedFolder.value ? getDocuments(selectedFolder.value) : [],
-)
+const documents = computed(() => getDocuments(selectedFolder.value) ?? [])
 
 watch(selectedFolderOverride, () => updateDocumentBreadCrumbs())
 watch(
