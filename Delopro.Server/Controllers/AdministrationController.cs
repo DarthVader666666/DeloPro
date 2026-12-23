@@ -1,4 +1,4 @@
-﻿using AutoMapper;
+﻿using MapsterMapper;
 
 using Delopro.Data.Interfaces;
 using Delopro.Data.Entities;

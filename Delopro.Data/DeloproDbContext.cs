@@ -109,7 +109,7 @@ namespace Delopro.Data
                 chapter.HasKey(x => x.ChapterId);
                 chapter.HasIndex(x => x.ChapterOrder).HasDatabaseName("IX_Chapter_Order").IsUnique();
                 chapter.HasMany(x => x.Themes).WithOne(x => x.Chapter).HasForeignKey(x => x.ChapterId).OnDelete(DeleteBehavior.Cascade);
-                chapter.HasOne(x => x.User).WithMany(x => x.Chapters).HasForeignKey(x => x.UserId);
+                chapter.HasOne(x => x.User).WithMany(x => x.Chapters).HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.NoAction); ;
                 chapter.Property(x => x.UserId).IsRequired();
                 chapter.Property(x => x.DateCreated).IsRequired();
                 chapter.Property(x => x.ChapterTitle).HasMaxLength(maxTextLength).IsRequired();
@@ -121,7 +121,7 @@ namespace Delopro.Data
                 theme.Property(x => x.ThemeTitle).HasMaxLength(maxNameLength).IsRequired();
                 theme.Property(x => x.Content).IsRequired(false);
                 theme.Property(x => x.DateCreated).IsRequired();
-                theme.HasOne(x => x.Chapter).WithMany(x => x.Themes).HasForeignKey(x => x.ChapterId);
+                theme.HasOne(x => x.Chapter).WithMany(x => x.Themes).HasForeignKey(x => x.ChapterId).OnDelete(DeleteBehavior.Cascade);
                 theme.HasOne(x => x.User).WithMany(x => x.Themes).HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.NoAction);
             });
             modelBuilder.Entity<Comment>(comment =>
@@ -129,8 +129,8 @@ namespace Delopro.Data
                 comment.HasKey(x => x.CommentId);
                 comment.Property(x => x.Text).HasMaxLength(maxTextLength).IsRequired();
                 comment.Property(x => x.DateCreated).IsRequired();
-                comment.HasOne(x => x.Theme).WithMany(x => x.Comments).HasForeignKey(x => x.ThemeId).OnDelete(DeleteBehavior.NoAction);
-                comment.HasOne(x => x.User).WithMany(x => x.Comments).HasForeignKey(x => x.UserId).IsRequired(false).OnDelete(DeleteBehavior.SetNull);
+                comment.HasOne(x => x.Theme).WithMany(x => x.Comments).HasForeignKey(x => x.ThemeId).OnDelete(DeleteBehavior.Cascade);
+                comment.HasOne(x => x.User).WithMany(x => x.Comments).HasForeignKey(x => x.UserId).IsRequired(false).OnDelete(DeleteBehavior.NoAction);
             });
             modelBuilder.Entity<Message>(message =>
             {

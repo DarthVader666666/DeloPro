@@ -1,34 +1,36 @@
-﻿using AutoMapper;
+﻿using System.ComponentModel;
 
-using Delopro.Server.Models;
-using Delopro.Data.Entities;
-using Delopro.Server.Enums;
-using System.ComponentModel;
-using Delopro.Data.Enums;
-using Delopro.Bll.Services;
 using Delopro.Bll;
+using Delopro.Bll.Services;
+using Delopro.Data.Entities;
+using Delopro.Data.Enums;
+using Delopro.Server.Enums;
+using Delopro.Server.Models;
+
+using Mapster;
+
+using MapsterMapper;
 
 namespace Delopro.Server.Configurations
 {
-    public static class AutomapperConfiguration
+    public static class MapsterConfiguration
     {
-        public static void ConfigureAutomapper(this IServiceCollection services)
+        public static void ConfigureMapster(this IServiceCollection services)
         {
             services.AddSingleton(provider =>
             {
                 var cryptoService = provider.GetRequiredService<CryptoService>();
+                var config = new TypeAdapterConfig();
 
-                var config = new MapperConfiguration(autoMapperConfig =>
-                {
-                    autoMapperConfig.CreateMap<RegisterRequest, User>()
-                        .ForMember(dest => dest.Nickname, opts => opts.MapFrom(src => src.Nickname))
-                        .ForMember(dest => dest.FirstName, opts => opts.MapFrom(src => src.FirstName))
-                        .ForMember(dest => dest.Password, opts => opts.MapFrom(src => src.Password))
-                        .ForMember(dest => dest.IsConfirmed, opts => opts.Ignore());
+                config.NewConfig<RegisterRequest, User>()
+                    .Map(dest => dest.Nickname, src => src.Nickname)
+                    .Map(dest => dest.FirstName, src => src.FirstName)
+                    .Map(dest => dest.Password, src => src.Password)
+                    .Ignore(dest => dest.IsConfirmed);
 
-                    autoMapperConfig.CreateMap<Chapter, ChapterResponse>()
-                        .ForMember(dest => dest.Themes, opts => opts.MapFrom(src =>
-                            src.Themes == null
+                config.NewConfig<Chapter, ChapterResponse>()
+                    .Map(dest => dest.Themes, src =>
+                        src.Themes == null
                             ? Array.Empty<ThemeResponse>()
                             : src.Themes.Select(x => new ThemeResponse
                             {
@@ -39,84 +41,85 @@ namespace Delopro.Server.Configurations
                                 Content = x.Content,
                                 DateCreated = x.DateCreated,
                                 DateDeleted = x.DateDeleted
-                            }
-                        ).ToArray()));
+                            }).ToArray());
 
-                    autoMapperConfig.CreateMap<Chapter, ChapterNode>()
-                        .ForMember(dest => dest.Key, opts => opts.MapFrom(src => $"{src.ChapterId}"))
-                        .ForMember(dest => dest.Label, opts => opts.MapFrom(src => src.ChapterTitle))
-                        .ForMember(dest => dest.Children, opts => opts.MapFrom(src =>
-                            src.Themes == null
+                config.NewConfig<Chapter, ChapterNode>()
+                    .Map(dest => dest.Key, src => $"{src.ChapterId}")
+                    .Map(dest => dest.Label, src => src.ChapterTitle)
+                    .Map(dest => dest.Children, src =>
+                        src.Themes == null
                             ? Array.Empty<ThemeNode>()
                             : src.Themes.Select(x => new ThemeNode
                             {
                                 Key = $"{x.ChapterId}-{x.ThemeId}",
                                 Label = x.ThemeTitle,
                                 Data = $"/chapters/{x.ChapterId}/themes/{x.ThemeId}"
-                            }).ToArray()));
+                            }).ToArray());
 
-                    autoMapperConfig.CreateMap<ChapterUpdateRequest, Chapter>().ForMember(dest => dest.Themes, opts => opts.Ignore());
+                config.NewConfig<ChapterUpdateRequest, Chapter>()
+                    .Ignore(dest => dest.Themes);
 
-                    autoMapperConfig.CreateMap<ThemeUpdateRequest, Theme>()
-                        .ForMember(dest => dest.Content, opts => opts.MapFrom(src => src.Content != null ? src.Content.Replace("&nbsp;", " ") : null));
-                    autoMapperConfig.CreateMap<ThemeCreateRequest, Theme>()
-                        .ForMember(dest => dest.Content, opts => opts.MapFrom(src => src.Content != null ? src.Content.Replace("&nbsp;", " ") : null));
+                config.NewConfig<ThemeUpdateRequest, Theme>()
+                    .Map(dest => dest.Content, src => src.Content != null ? src.Content.Replace("&nbsp;", " ") : null);
 
-                    autoMapperConfig.CreateMap<MessageForm, Message>();
-                    autoMapperConfig.CreateMap<Message, MessageResponse>()
-                        .ForMember(dest => dest.Contacts, opts => opts.MapFrom(src => GetContacts(src.Email, src.Phone)));
+                config.NewConfig<ThemeCreateRequest, Theme>()
+                    .Map(dest => dest.Content, src => src.Content != null ? src.Content.Replace("&nbsp;", " ") : null);
 
-                    autoMapperConfig.CreateMap<User, UserShortResponse>()
-                        .ForMember(dest => dest.Email, opts => opts.MapFrom(src => cryptoService.Decrypt(src.Email)))
-                        .ForMember(dest => dest.Roles, opts => opts.MapFrom(src =>
-                            src.UserRoles != null
+                config.NewConfig<MessageForm, Message>();
+
+                config.NewConfig<Message, MessageResponse>()
+                    .Map(dest => dest.Contacts, src => GetContacts(src.Email, src.Phone));
+
+                config.NewConfig<User, UserShortResponse>()
+                    .Map(dest => dest.Email, src => cryptoService.Decrypt(src.Email))
+                    .Map(dest => dest.Roles, src =>
+                        src.UserRoles != null
                             ? string.Join(", ", src.UserRoles.Select(x => GetEnumDescription((UserRoleType)x.RoleId)))
                             : "")
-                        )
-                        .ForMember(dest => dest.Status, opts => opts.MapFrom(src => src.IsDeleted ? UserStatus.Deleted :
-                            (src.IsConfirmed ? UserStatus.Confirmed : UserStatus.NotConfirmed))
-                        )
-                        .ForMember(dest => dest.AvatarPath, opts => opts.MapFrom(src => GetFullAvatarPath(src.AvatarPath)))
-                        .ForMember(dest => dest.FullName, opts => opts.MapFrom(src => GetFullName(src, cryptoService)));
+                    .Map(dest => dest.Status, src => src.IsDeleted
+                        ? UserStatus.Deleted
+                        : (src.IsConfirmed ? UserStatus.Confirmed : UserStatus.NotConfirmed))
+                    .Map(dest => dest.AvatarPath, src => GetFullAvatarPath(src.AvatarPath))
+                    .Map(dest => dest.FullName, src => GetFullName(src, cryptoService));
 
-                    autoMapperConfig.CreateMap<User, UserLongResponse>()
-                        .ForMember(dest => dest.FirstName, opts => opts.MapFrom(src => cryptoService.Decrypt(src.FirstName)))
-                        .ForMember(dest => dest.LastName, opts => opts.MapFrom(src => cryptoService.Decrypt(src.LastName)))
-                        .ForMember(dest => dest.Email, opts => opts.MapFrom(src => cryptoService.Decrypt(src.Email)))
-                        .ForMember(dest => dest.Phone, opts => opts.MapFrom(src => cryptoService.Decrypt(src.Phone)))
-                        .ForMember(dest => dest.AvatarPath, opts => opts.MapFrom(src => GetFullAvatarPath(src.AvatarPath)))
-                        .ForMember(dest => dest.Status, opts => opts.MapFrom(src => src.IsDeleted ? UserStatus.Deleted :
-                            (src.IsConfirmed ? UserStatus.Confirmed : UserStatus.NotConfirmed))
-                        );
+                config.NewConfig<User, UserLongResponse>()
+                    .Map(dest => dest.FirstName, src => cryptoService.Decrypt(src.FirstName))
+                    .Map(dest => dest.LastName, src => cryptoService.Decrypt(src.LastName))
+                    .Map(dest => dest.Email, src => cryptoService.Decrypt(src.Email))
+                    .Map(dest => dest.Phone, src => cryptoService.Decrypt(src.Phone))
+                    .Map(dest => dest.AvatarPath, src => GetFullAvatarPath(src.AvatarPath))
+                    .Map(dest => dest.Status, src => src.IsDeleted
+                        ? UserStatus.Deleted
+                        : (src.IsConfirmed ? UserStatus.Confirmed : UserStatus.NotConfirmed));
 
-                    autoMapperConfig.CreateMap<User, AccountResponse>()
-                        .ForMember(dest => dest.FirstName, opts => opts.MapFrom(src => cryptoService.Decrypt(src.FirstName)))
-                        .ForMember(dest => dest.LastName, opts => opts.MapFrom(src => cryptoService.Decrypt(src.LastName)))
-                        .ForMember(dest => dest.Email, opts => opts.MapFrom(src => cryptoService.Decrypt(src.Email)))
-                        .ForMember(dest => dest.Phone, opts => opts.MapFrom(src => cryptoService.Decrypt(src.Phone)))
-                        .ForMember(dest => dest.BirthDate, opts => opts.MapFrom(src => src.BirthDate != null ? ((DateTime)src.BirthDate).ToShortDateString() : null))
-                        .ForMember(dest => dest.RegisterDate, opts => opts.MapFrom(src => src.RegisterDate != null ? ((DateTime)src.RegisterDate).ToShortDateString() : null))
-                        .ForMember(dest => dest.AvatarPath, opts => opts.MapFrom(src => GetFullAvatarPath(src.AvatarPath)))                        
-                        .ForMember(dest => dest.Roles, opts => opts.MapFrom(src =>
-                            src.UserRoles != null
-                                ? src.UserRoles.Select(x => GetEnumDescription((UserRoleType)x.RoleId))
-                                : Enumerable.Empty<string?>())
-                        );
+                config.NewConfig<User, AccountResponse>()
+                    .Map(dest => dest.FirstName, src => cryptoService.Decrypt(src.FirstName))
+                    .Map(dest => dest.LastName, src => cryptoService.Decrypt(src.LastName))
+                    .Map(dest => dest.Email, src => cryptoService.Decrypt(src.Email))
+                    .Map(dest => dest.Phone, src => cryptoService.Decrypt(src.Phone))
+                    .Map(dest => dest.BirthDate, src => src.BirthDate != null ? ((DateTime)src.BirthDate).ToShortDateString() : null)
+                    .Map(dest => dest.RegisterDate, src => src.RegisterDate != null ? ((DateTime)src.RegisterDate).ToShortDateString() : null)
+                    .Map(dest => dest.AvatarPath, src => GetFullAvatarPath(src.AvatarPath))
+                    .Map(dest => dest.Roles, src =>
+                        src.UserRoles != null
+                            ? src.UserRoles.Select(x => GetEnumDescription((UserRoleType)x.RoleId))
+                            : Enumerable.Empty<string?>());
 
-                    autoMapperConfig.CreateMap<AccountUpdateRequest, User>()
-                        .ForMember(dest => dest.FirstName, opts => opts.MapFrom(src => cryptoService.Encrypt(src.FirstName)))
-                        .ForMember(dest => dest.LastName, opts => opts.MapFrom(src => cryptoService.Encrypt(src.LastName)))
-                        .ForMember(dest => dest.Email, opts => opts.MapFrom(src => cryptoService.Encrypt(src.Email)))
-                        .ForMember(dest => dest.Phone, opts => opts.MapFrom(src => cryptoService.Encrypt(src.Phone)));
+                config.NewConfig<AccountUpdateRequest, User>()
+                    .Map(dest => dest.FirstName, src => cryptoService.Encrypt(src.FirstName))
+                    .Map(dest => dest.LastName, src => cryptoService.Encrypt(src.LastName))
+                    .Map(dest => dest.Email, src => cryptoService.Encrypt(src.Email))
+                    .Map(dest => dest.Phone, src => cryptoService.Encrypt(src.Phone));
 
-                    autoMapperConfig.CreateMap<Comment, CommentResponse>()
-                    .ForMember(dest => dest.Nickname, opts => opts.MapFrom(src => src.User == null ? null : src.User.Nickname))
-                    .ForMember(dest => dest.AvatarPath, opts => opts.MapFrom(src => src.User == null ? null : GetFullAvatarPath(src.User.AvatarPath)));
+                config.NewConfig<Comment, CommentResponse>()
+                    .Map(dest => dest.Nickname, src => src.User == null ? null : src.User.Nickname)
+                    .Map(dest => dest.AvatarPath, src => src.User == null ? null : GetFullAvatarPath(src.User.AvatarPath));
 
-                }, provider.GetRequiredService<ILoggerFactory>());
-
-                return config.CreateMapper();
+                config.Compile();
+                return config;
             });
+
+            services.AddScoped<IMapper, ServiceMapper>();
         }
 
         private static string? GetFullName(User? user, CryptoService cryptoService)

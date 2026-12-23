@@ -512,7 +512,7 @@ namespace Delopro.Data.Migrations
                     b.HasOne("Delopro.Data.Entities.User", "User")
                         .WithMany("Chapters")
                         .HasForeignKey("UserId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired();
 
                     b.Navigation("User");
@@ -523,13 +523,13 @@ namespace Delopro.Data.Migrations
                     b.HasOne("Delopro.Data.Entities.Theme", "Theme")
                         .WithMany("Comments")
                         .HasForeignKey("ThemeId")
-                        .OnDelete(DeleteBehavior.NoAction)
+                        .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
                     b.HasOne("Delopro.Data.Entities.User", "User")
                         .WithMany("Comments")
                         .HasForeignKey("UserId")
-                        .OnDelete(DeleteBehavior.SetNull);
+                        .OnDelete(DeleteBehavior.NoAction);
 
                     b.Navigation("Theme");
 

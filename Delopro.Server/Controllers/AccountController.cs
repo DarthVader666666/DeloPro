@@ -1,4 +1,4 @@
-﻿using AutoMapper;
+﻿using MapsterMapper;
 
 using Delopro.Bll;
 using Delopro.Bll.Interfaces;

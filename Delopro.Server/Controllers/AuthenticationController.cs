@@ -1,4 +1,4 @@
-﻿using AutoMapper;
+﻿using MapsterMapper;
 
 using Delopro.Bll.Services;
 using Delopro.Server.Configuration;

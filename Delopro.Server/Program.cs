@@ -157,7 +157,7 @@ if (builder.Environment.IsDevelopment())
     builder.Services.AddSingleton<IDriveService, LocalDriveService>();
 }
 
-builder.Services.ConfigureAutomapper();
+builder.Services.ConfigureMapster();
 
 var provider = builder?.Services?.BuildServiceProvider();
 using var scope = provider?.CreateScope();
