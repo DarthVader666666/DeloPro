@@ -20,7 +20,7 @@ const isAdmin = computed(() => store.getters.isAdmin)
 const isOwner = computed(() => store.getters.isOwner)
 const documentNodes = computed(() => store.getters.getDocumentNodes)
 
-const expandedNodes = { docs: true }
+const expandedNodes = ref({ docs: true })
 
 const showSettingsModal = ref(false)
 const editedNode = ref(null)
