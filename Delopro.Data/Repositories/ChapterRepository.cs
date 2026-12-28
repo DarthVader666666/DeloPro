@@ -83,11 +83,10 @@ namespace Delopro.Data.Repositories
                 }).FirstOrDefault(x => x.ChapterId == id));
         }
 
-        public Task<IEnumerable<Chapter?>> GetListAsync(int? id = null)
+        public async Task<IEnumerable<Chapter?>> GetListAsync(int? id = null)
         {
-            return Task.FromResult<IEnumerable<Chapter?>>(_dbContext.Chapters
-                .Select(c => 
-                new Chapter 
+            return await _dbContext.Chapters
+                .Select(c => new Chapter
                 {
                     ChapterId = c.ChapterId,
                     UserId = c.UserId,
@@ -96,18 +95,19 @@ namespace Delopro.Data.Repositories
                     DateCreated = c.DateCreated,
                     DateDeleted = c.DateDeleted,
                     ImagePath = c.ImagePath,
-                    Themes = c.Themes!.Select(t => 
-                        new Theme 
-                        {
-                            ThemeId = t.ThemeId,
-                            UserId = t.UserId,
-                            ChapterId = t.ChapterId,
-                            ThemeTitle = t.ThemeTitle,
-                            Content = null,
-                            DateCreated = t.DateCreated,
-                            DateDeleted = t.DateDeleted
-                        }).ToList()
-                }).OrderBy(x => x.ChapterOrder).AsEnumerable());
+                    Themes = c.Themes!.Select(t => new Theme
+                    {
+                        ThemeId = t.ThemeId,
+                        UserId = t.UserId,
+                        ChapterId = t.ChapterId,
+                        ThemeTitle = t.ThemeTitle,
+                        Content = null,
+                        DateCreated = t.DateCreated,
+                        DateDeleted = t.DateDeleted
+                    }).ToList()
+                })
+                .OrderBy(x => x.ChapterOrder)
+                .ToListAsync();
         }
 
         public async Task<Chapter?> UpdateAsync(Chapter? item)
