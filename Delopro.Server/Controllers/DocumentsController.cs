@@ -124,7 +124,7 @@ namespace Delopro.Server.Controllers
                 }
             }
 
-            return Ok(new List<DocumentNode?> { node });
+            return Ok(new[] { node });
         }
 
         [HttpDelete]
